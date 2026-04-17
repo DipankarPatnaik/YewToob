@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In — Yewtoob</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- Simple top bar -->
+<nav class="navbar" style="justify-content:center">
+  <a href="index.html" class="logo">
+    <span class="logo-icon">▶</span>
+    <span>Yewtoob</span>
+  </a>
+</nav>
+
+<div class="auth-page" style="padding-top:80px">
+  <div class="auth-card">
+
+    <!-- Auth tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login"    onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab"        id="tab-register" onclick="switchTab('register')">Create Account</button>
+    </div>
+
+    <!-- Error banner -->
+    <div class="auth-error" id="auth-error"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="login-form">
+      <div class="form-group">
+        <label class="form-label" for="login-email">Email</label>
+        <input class="form-input" id="login-email" type="email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="login-password">Password</label>
+        <input class="form-input" id="login-password" type="password" placeholder="••••••••" autocomplete="current-password"/>
+      </div>
+      <button class="auth-submit" onclick="handleLogin()">Sign In</button>
+      <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--text-dim)">
+        Don't have an account?
+        <a href="#" onclick="switchTab('register')" style="color:#3ea6ff">Create one</a>
+      </p>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="register-form" class="hidden">
+      <div class="form-group">
+        <label class="form-label" for="reg-username">Username</label>
+        <input class="form-input" id="reg-username" type="text" placeholder="cooluser123" autocomplete="username"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="reg-email">Email</label>
+        <input class="form-input" id="reg-email" type="email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="reg-password">Password</label>
+        <input class="form-input" id="reg-password" type="password" placeholder="Min 6 characters" autocomplete="new-password"/>
+      </div>
+      <button class="auth-submit" onclick="handleRegister()">Create Account</button>
+      <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--text-dim)">
+        Already have an account?
+        <a href="#" onclick="switchTab('login')" style="color:#3ea6ff">Sign in</a>
+      </p>
+    </div>
+
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+  // Redirect if already logged in
+  if (Auth.isLoggedIn()) window.location.href = 'index.html';
+
+  function switchTab(tab) {
+    const isLogin = tab === 'login';
+    document.getElementById('tab-login').classList.toggle('active', isLogin);
+    document.getElementById('tab-register').classList.toggle('active', !isLogin);
+    document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+    document.getElementById('register-form').classList.toggle('hidden', isLogin);
+    showError('');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('auth-error');
+    el.textContent = msg;
+    el.classList.toggle('show', !!msg);
+  }
+
+  async function handleLogin() {
+    const email    = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    showError('');
+
+    if (!email || !password) return showError('Please fill in all fields.');
+
+    try {
+      const data = await apiFetch('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password })
+      });
+      Auth.save(data.token, data.user);
+      toast('Welcome back, ' + data.user.username + '! 👋', 'success');
+      setTimeout(() => window.location.href = 'index.html', 800);
+    } catch (err) {
+      showError(err.message || 'Login failed. Check your credentials.');
+    }
+  }
+
+  async function handleRegister() {
+    const username = document.getElementById('reg-username').value.trim();
+    const email    = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    showError('');
+
+    if (!username || !email || !password) return showError('Please fill in all fields.');
+    if (username.length < 3) return showError('Username must be at least 3 characters.');
+    if (password.length < 6) return showError('Password must be at least 6 characters.');
+
+    try {
+      const data = await apiFetch('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ username, email, password })
+      });
+      Auth.save(data.token, data.user);
+      toast('Account created! Welcome 🎉', 'success');
+      setTimeout(() => window.location.href = 'index.html', 800);
+    } catch (err) {
+      showError(err.message || 'Registration failed. Try a different username or email.');
+    }
+  }
+
+  // Allow Enter key on inputs
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const active = document.getElementById('login-form').classList.contains('hidden');
+    active ? handleRegister() : handleLogin();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Profile — Yewtoob</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav class="navbar" id="navbar"></nav>
+<div class="category-nav-wrap">
+  <div class="category-nav" id="category-nav"></div>
+</div>
+<aside class="sidebar" id="sidebar"></aside>
+
+<main class="main-content" id="main-content">
+
+  <!-- Banner -->
+  <div class="profile-banner" id="profile-banner"></div>
+
+  <!-- Profile info row -->
+  <div class="profile-info">
+    <div class="profile-avatar" id="profile-avatar">?</div>
+    <div>
+      <div class="profile-name"    id="profile-name">Loading…</div>
+      <div class="profile-username" id="profile-username"></div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+      <button class="action-btn" id="signout-btn" onclick="Auth.logout()">Sign out</button>
+      <a href="upload.html" class="subscribe-btn" style="padding:8px 20px;display:inline-block">+ Upload</a>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="profile-tabs">
+    <button class="profile-tab active" onclick="switchTab('videos', this)">Videos</button>
+    <button class="profile-tab"        onclick="switchTab('watched', this)">Continue Watching</button>
+    <button class="profile-tab"        onclick="switchTab('about', this)">About</button>
+  </div>
+
+  <!-- Content -->
+  <div id="tab-content"></div>
+
+</main>
+
+<script src="shared.js"></script>
+<script>
+  let allVideos = [];
+  const user    = Auth.getUser();
+
+  function init() {
+    renderNavbar('profile');
+    renderSidebar('profile');
+    renderCategoryNav('All');
+
+    if (!user) {
+      document.getElementById('profile-name').textContent = 'Guest';
+      document.getElementById('profile-username').textContent = 'Not signed in';
+      document.getElementById('profile-avatar').textContent  = '?';
+      document.getElementById('signout-btn').style.display   = 'none';
+      showTab('videos');
+      return;
+    }
+
+    document.getElementById('profile-name').textContent     = user.username;
+    document.getElementById('profile-username').textContent = '@' + user.username + ' · ' + user.email;
+    document.getElementById('profile-avatar').textContent   = user.username[0].toUpperCase();
+    showTab('videos');
+  }
+
+  async function loadVideos() {
+    if (!allVideos.length) {
+      allVideos = await apiFetch('/videos');
+    }
+    return allVideos;
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    showTab(tab);
+  }
+
+  async function showTab(tab) {
+    const content = document.getElementById('tab-content');
+    content.innerHTML = '<p style="color:var(--text-dim);font-size:14px;padding:24px 0">Loading…</p>';
+
+    try {
+      if (tab === 'videos') {
+        const videos = await loadVideos();
+        // Show videos uploaded by this user (matched by channelName = username)
+        const mine = user
+          ? videos.filter(v => v.channelName === user.username)
+          : [];
+
+        if (!mine.length) {
+          content.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">📹</div>
+              <div class="empty-text">No videos yet</div>
+              <div class="empty-sub">Upload your first video to get started</div>
+            </div>`;
+          return;
+        }
+        const grid = document.createElement('div');
+        grid.className = 'video-grid';
+        mine.forEach(v => grid.appendChild(buildVideoCard(v)));
+        content.innerHTML = '';
+        content.appendChild(grid);
+
+      } else if (tab === 'watched') {
+        const videos  = await loadVideos();
+        const watched = JSON.parse(localStorage.getItem('yt_watched') || '[]');
+        const list    = videos.filter(v => watched.includes(v._id));
+
+        if (!list.length) {
+          content.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">▶️</div>
+              <div class="empty-text">Nothing to continue</div>
+              <div class="empty-sub">Videos you watch will appear here</div>
+            </div>`;
+          return;
+        }
+        const grid = document.createElement('div');
+        grid.className = 'video-grid';
+        list.forEach(v => grid.appendChild(buildVideoCard(v)));
+        content.innerHTML = '';
+        content.appendChild(grid);
+
+      } else if (tab === 'about') {
+        content.innerHTML = `
+          <div style="max-width:520px;padding:24px 0">
+            <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">About this channel</h3>
+            <div style="display:flex;flex-direction:column;gap:16px;font-size:15px;color:var(--text-muted)">
+              <div><strong style="color:var(--text)">Username</strong><br/>${user ? user.username : '—'}</div>
+              <div><strong style="color:var(--text)">Email</strong><br/>${user ? user.email : '—'}</div>
+              <div><strong style="color:var(--text)">Member since</strong><br/>Recently joined</div>
+            </div>
+          </div>`;
+      }
+    } catch (err) {
+      content.innerHTML = `<p style="color:var(--text-muted);padding:24px 0">Could not load data.</p>`;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

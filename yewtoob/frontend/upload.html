@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Upload — Yewtoob</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav class="navbar" id="navbar"></nav>
+<div class="category-nav-wrap">
+  <div class="category-nav" id="category-nav"></div>
+</div>
+<aside class="sidebar" id="sidebar"></aside>
+
+<main class="main-content" id="main-content">
+  <div class="upload-page">
+    <h1 class="upload-header">Upload a Video</h1>
+    <p class="upload-sub">Share your content with the Yewtoob community</p>
+
+    <div class="upload-card">
+
+      <!-- Thumbnail preview -->
+      <div class="upload-preview" id="thumb-preview">
+        <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" opacity=".4">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+        <span style="font-size:13px">Thumbnail preview</span>
+        <img id="thumb-img" alt="Thumbnail preview"/>
+      </div>
+
+      <div id="auth-warning" class="hidden"
+           style="background:rgba(62,166,255,0.1);border:1px solid rgba(62,166,255,0.3);
+                  border-radius:8px;padding:12px 16px;font-size:14px;color:#3ea6ff;margin-bottom:20px">
+        ⚠️ You're not signed in. Your video will be uploaded as a guest.
+        <a href="login.html" style="color:#fff;text-decoration:underline;margin-left:6px">Sign in</a>
+      </div>
+
+      <!-- Form -->
+      <div class="form-group">
+        <label class="form-label" for="title">Video Title *</label>
+        <input class="form-input" id="title" type="text" placeholder="Enter a descriptive title…"/>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="description">Description</label>
+        <textarea class="form-textarea" id="description" placeholder="Tell viewers what your video is about…"></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="channelName">Channel Name *</label>
+          <input class="form-input" id="channelName" type="text" placeholder="Your channel name"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="category">Category</label>
+          <select class="form-input" id="category" style="cursor:pointer">
+            <option>General</option>
+            <option>Education</option>
+            <option>Programming</option>
+            <option>Tech</option>
+            <option>Music</option>
+            <option>Gaming</option>
+            <option>Vlogs</option>
+            <option>Science</option>
+            <option>News</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="videoUrl">Video URL * <span style="color:var(--text-dim);font-size:12px">(mp4 or YouTube link)</span></label>
+          <input class="form-input" id="videoUrl" type="url" placeholder="https://…"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="duration">Duration <span style="color:var(--text-dim);font-size:12px">(e.g. 12:34)</span></label>
+          <input class="form-input" id="duration" type="text" placeholder="0:00"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="thumbnailUrl">Thumbnail URL *</label>
+        <input class="form-input" id="thumbnailUrl" type="url" placeholder="https://…"
+               oninput="previewThumb(this.value)"/>
+        <p style="font-size:12px;color:var(--text-dim);margin-top:6px">
+          Tip: Use <a href="https://picsum.photos" target="_blank" style="color:#3ea6ff">picsum.photos</a>
+          for free placeholders e.g. https://picsum.photos/seed/myvid/480/270
+        </p>
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <button class="upload-btn" onclick="handleUpload()">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;margin-right:6px;vertical-align:middle">
+            <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+          </svg>
+          Publish Video
+        </button>
+        <button class="btn-cancel" style="font-size:15px" onclick="window.location.href='index.html'">Cancel</button>
+      </div>
+
+      <div class="upload-success" id="upload-success">
+        ✅ Video published successfully! <a id="watch-link" href="#" style="color:#1ed760;text-decoration:underline">Watch it now →</a>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="shared.js"></script>
+<script>
+  function init() {
+    renderNavbar('upload');
+    renderSidebar('upload');
+    renderCategoryNav('All');
+
+    // Pre-fill channel name from logged-in user
+    const user = Auth.getUser();
+    if (user) {
+      document.getElementById('channelName').value = user.username;
+    } else {
+      document.getElementById('auth-warning').classList.remove('hidden');
+    }
+  }
+
+  function previewThumb(url) {
+    const img = document.getElementById('thumb-img');
+    const preview = document.getElementById('thumb-preview');
+    if (url && url.startsWith('http')) {
+      img.src = url;
+      img.style.display = 'block';
+      preview.querySelector('svg').style.display = 'none';
+      preview.querySelector('span').style.display = 'none';
+    } else {
+      img.style.display = 'none';
+      preview.querySelector('svg').style.display = '';
+      preview.querySelector('span').style.display = '';
+    }
+  }
+
+  async function handleUpload() {
+    const title        = document.getElementById('title').value.trim();
+    const description  = document.getElementById('description').value.trim();
+    const channelName  = document.getElementById('channelName').value.trim();
+    const category     = document.getElementById('category').value;
+    const videoUrl     = document.getElementById('videoUrl').value.trim();
+    const thumbnailUrl = document.getElementById('thumbnailUrl').value.trim();
+    const duration     = document.getElementById('duration').value.trim();
+
+    if (!title || !channelName || !videoUrl || !thumbnailUrl) {
+      toast('Please fill in all required fields (*)', 'error');
+      return;
+    }
+
+    try {
+      const data = await apiFetch('/videos', {
+        method: 'POST',
+        body: JSON.stringify({ title, description, channelName, category, videoUrl, thumbnailUrl, duration })
+      });
+
+      const successEl = document.getElementById('upload-success');
+      document.getElementById('watch-link').href = `watch.html?id=${data.video._id}`;
+      successEl.classList.add('show');
+      toast('Video published! 🎬', 'success');
+
+      // Scroll to success message
+      successEl.scrollIntoView({ behavior: 'smooth' });
+
+    } catch (err) {
+      toast(err.message || 'Upload failed', 'error');
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Yewtoob — Watch Anything</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="navbar"></nav>
+
+<!-- CATEGORY BAR -->
+<div class="category-nav-wrap">
+  <div class="category-nav" id="category-nav"></div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar"></aside>
+
+<!-- MAIN -->
+<main class="main-content" id="main-content">
+
+  <!-- Continue Watching -->
+  <section id="continue-section" class="hidden">
+    <h2 class="section-title"><span class="dot"></span>Continue Watching</h2>
+    <div class="video-row" id="continue-grid"></div>
+  </section>
+
+  <!-- All / Filtered Videos -->
+  <section>
+    <h2 class="section-title" id="grid-title"><span class="dot"></span>Recommended</h2>
+    <div class="video-grid" id="video-grid"></div>
+  </section>
+
+</main>
+
+<script src="shared.js"></script>
+<script>
+  // Active category
+  let currentCategory = 'All';
+  let allVideos = [];
+
+  // Called by renderCategoryNav when user picks a chip
+  function onCategoryChange(cat) {
+    currentCategory = cat;
+    document.getElementById('grid-title').innerHTML =
+      `<span class="dot"></span>${cat === 'All' ? 'Recommended' : cat}`;
+    renderGrid(cat === 'All'
+      ? allVideos
+      : allVideos.filter(v => v.category === cat));
+  }
+
+  function renderGrid(videos) {
+    const grid = document.getElementById('video-grid');
+    grid.innerHTML = '';
+    if (!videos.length) {
+      grid.innerHTML = '<p style="color:var(--text-muted);grid-column:1/-1">No videos found in this category.</p>';
+      return;
+    }
+    videos.forEach(v => grid.appendChild(buildVideoCard(v)));
+  }
+
+  async function init() {
+    renderNavbar('home');
+    renderSidebar('home');
+    renderCategoryNav('All');
+
+    // Skeleton
+    const grid = document.getElementById('video-grid');
+    buildSkeletonCards(8, grid);
+
+    try {
+      allVideos = await apiFetch('/videos');
+      grid.innerHTML = '';
+      renderGrid(allVideos);
+
+      // Continue Watching — stored in localStorage
+      const watched = JSON.parse(localStorage.getItem('yt_watched') || '[]');
+      const continueVideos = allVideos.filter(v => watched.includes(v._id));
+      if (continueVideos.length) {
+        const sec  = document.getElementById('continue-section');
+        const cgrid = document.getElementById('continue-grid');
+        sec.classList.remove('hidden');
+        continueVideos.forEach(v => cgrid.appendChild(buildVideoCard(v)));
+      }
+    } catch (err) {
+      grid.innerHTML = `<p style="color:var(--text-muted);grid-column:1/-1">
+        ⚠️ Could not load videos. Make sure the backend is running on port 5000.</p>`;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

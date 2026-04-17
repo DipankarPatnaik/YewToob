@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Search — Yewtoob</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav class="navbar" id="navbar"></nav>
+<div class="category-nav-wrap">
+  <div class="category-nav" id="category-nav"></div>
+</div>
+<aside class="sidebar" id="sidebar"></aside>
+
+<main class="main-content" id="main-content">
+  <div class="search-page">
+    <p class="search-header" id="search-header">Searching…</p>
+    <div id="results-list"></div>
+  </div>
+</main>
+
+<script src="shared.js"></script>
+<script>
+  const q = new URLSearchParams(window.location.search).get('q') || '';
+
+  async function init() {
+    renderNavbar();
+    renderSidebar();
+    renderCategoryNav('All');
+    document.title = `"${q}" — Yewtoob`;
+
+    const header  = document.getElementById('search-header');
+    const results = document.getElementById('results-list');
+
+    if (!q) {
+      header.innerHTML = 'No search query provided.';
+      return;
+    }
+
+    header.innerHTML = `Results for <span>"${q}"</span>`;
+    results.innerHTML = '<p style="color:var(--text-dim);font-size:14px">Searching…</p>';
+
+    try {
+      const videos = await apiFetch(`/videos/search?q=${encodeURIComponent(q)}`);
+      results.innerHTML = '';
+
+      if (!videos.length) {
+        results.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <div class="empty-text">No results found</div>
+            <div class="empty-sub">Try different keywords or check for typos</div>
+          </div>`;
+        header.innerHTML = `No results for <span>"${q}"</span>`;
+        return;
+      }
+
+      header.innerHTML = `<span>${videos.length} result${videos.length !== 1 ? 's' : ''}</span> for <span>"${q}"</span>`;
+
+      videos.forEach(v => {
+        const card = document.createElement('div');
+        card.className = 'search-result-card';
+        card.innerHTML = `
+          <div class="search-thumb">
+            <img src="${v.thumbnailUrl}" alt="${v.title}"
+                 onerror="this.src='https://picsum.photos/seed/${v._id}/480/270'"/>
+            <span class="video-duration">${v.duration || '0:00'}</span>
+          </div>
+          <div class="search-meta">
+            <div class="search-title">${v.title}</div>
+            <div class="search-channel">
+              ${v.channelName} · ${fmtViews(v.views)} views · ${timeAgo(v.createdAt)}
+            </div>
+            <div class="search-desc">${v.description || 'No description'}</div>
+          </div>`;
+        card.addEventListener('click', () => {
+          window.location.href = `watch.html?id=${v._id}`;
+        });
+        results.appendChild(card);
+      });
+
+    } catch (err) {
+      results.innerHTML = `<p style="color:var(--text-muted)">⚠️ Search failed. Is the backend running?</p>`;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
