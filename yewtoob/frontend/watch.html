@@ -263,7 +263,7 @@
             <div class="rec-ch">${v.channelName}</div>
             <div class="rec-views">${fmtViews(v.views)} views</div>
           </div>`;
-        card.addEventListener('click', () => window.location.href = `watch.html?id=${v._id}`);
+        card.addEventListener('click', () => window.location.href = `watch?id=${v._id}`);
         rec.appendChild(card);
       });
     } catch {}

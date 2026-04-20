@@ -3,6 +3,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const path = require('path');
 require('dotenv').config();
 
 const app = express();
@@ -22,16 +23,19 @@ app.use('/api/auth',     authRoutes);
 app.use('/api/videos',   videoRoutes);
 app.use('/api/comments', commentRoutes);
 
-// Health check
-app.get('/', (req, res) => {
-  res.json({ message: 'Yewtoob API is running 🎬' });
+// Serve static frontend files
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+// Fallback for any other requests to serve index.html
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, '../frontend/index.html'));
 });
 
 // Connect to MongoDB then start server
 mongoose
   .connect(process.env.MONGODB_URI)
   .then(() => {
-    console.log('✅ Connected to MongoDB');
+    console.log('✅ mongo db running');
     app.listen(process.env.PORT, () => {
       console.log(`🚀 Server running on http://localhost:${process.env.PORT}`);
     });

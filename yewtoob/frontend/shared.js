@@ -1,6 +1,8 @@
 // shared.js — Shared utilities for all Yewtoob pages
 
-const API = 'http://localhost:5000/api';
+const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:5000/api'
+  : '/api';
 
 /* ---- Auth helpers ---- */
 const Auth = {
@@ -235,7 +237,7 @@ function buildVideoCard(video) {
     </div>
   `;
   card.addEventListener('click', () => {
-    window.location.href = `watch.html?id=${video._id}`;
+    window.location.href = `watch?id=${video._id}`;
   });
   return card;
 }
